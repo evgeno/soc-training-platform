@@ -3,79 +3,242 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>SOC Training Platform</title>
+  <title>SOC Training SIEM</title>
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #0f172a;
-      color: white;
-      padding: 20px;
+    :root {
+      --bg-dark: #0b0f19;
+      --bg-panel: #121826;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #60a5fa;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --border: #1e293b;
     }
-    .container {
+    body {
+      font-family: 'Consolas', 'Courier New', monospace;
+      background: var(--bg-dark);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      font-size: 14px;
+    }
+    .header {
+      background: var(--bg-panel);
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    .logo {
+      font-size: 28px;
+      font-weight: bold;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .logo span {
+      color: var(--success);
+    }
+    .tagline {
+      color: var(--text-muted);
+      font-size: 16px;
       max-width: 800px;
       margin: 0 auto;
+      line-height: 1.5;
     }
-    h1 {
-      text-align: center;
-      color: #38bdf8;
+    .stats-bar {
+      background: #1e293b;
+      padding: 10px 24px;
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .container {
+      max-width: 1000px;
+      margin: 20px auto;
+      padding: 0 20px;
+    }
+    .filters {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    .filter-btn.active {
+      background: var(--accent);
+      color: #0b0f19;
+      font-weight: bold;
+    }
+    .incident-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
     }
     .incident-card {
-      background: #1e293b;
-      border: 1px solid #334155;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
       border-radius: 8px;
       padding: 16px;
-      margin: 12px 0;
       cursor: pointer;
+      transition: background 0.2s;
     }
     .incident-card:hover {
-      background: #334155;
+      background: #1e293b;
+      border-color: var(--accent);
     }
-    .difficulty {
-      font-size: 0.85em;
-      color: #fbbf24;
+    .incident-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .incident-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .difficulty-beginner { color: var(--success); }
+    .difficulty-intermediate { color: var(--warning); }
+    .difficulty-advanced { color: var(--danger); }
+    .incident-desc {
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .no-incidents {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 40px;
+    }
+    .profile-link {
+      display: block;
+      text-align: center;
+      margin-top: 24px;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: bold;
+    }
+    .profile-link:hover {
+      text-decoration: underline;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>Инциденты для анализа</h1>
-    <div id="incident-list">
-      <!-- Сюда подгрузятся инциденты -->
+  <div class="header">
+    <div class="logo">SOC TRAINING <span>SIEM</span></div>
+    <div class="tagline">
+      Интерактивная платформа для обучения SOC-аналитиков. Анализируйте реальные инциденты, находите IOC, классифицируйте угрозы — всё в браузере, без сервера.
     </div>
   </div>
 
+  <div class="stats-bar">
+    <div>Инцидентов доступно: <span id="total-incidents">—</span></div>
+    <div>Пройдено: <span id="completed-count">—</span></div>
+    <div>Точность: <span id="accuracy">—</span></div>
+  </div>
+
+  <div class="container">
+    <div class="filters">
+      <button class="filter-btn active" data-difficulty="all">Все</button>
+      <button class="filter-btn" data-difficulty="beginner">Новичок</button>
+      <button class="filter-btn" data-difficulty="intermediate">Средний</button>
+      <button class="filter-btn" data-difficulty="advanced">Продвинутый</button>
+    </div>
+
+    <div class="incident-grid" id="incident-list">
+      <!-- Инциденты подгрузятся сюда -->
+    </div>
+
+    <a href="profile.html" class="profile-link">📊 Посмотреть мой прогресс</a>
+  </div>
+
   <script>
-    // Загружаем список инцидентов из файла incidents/index.json
+    let allIncidents = [];
+    let completedData = JSON.parse(localStorage.getItem('completed') || '{}');
+
+    // Загружаем инциденты
     fetch('incidents/index.json')
       .then(response => response.json())
       .then(data => {
-        const list = document.getElementById('incident-list');
-        data.incidents.forEach(incident => {
-          const card = document.createElement('div');
-          card.className = 'incident-card';
-          card.innerHTML = `
-            <strong>${incident.title}</strong><br>
-            <span class="difficulty">Сложность: ${incident.difficulty}</span><br>
-            ${incident.description}
-          `;
-          card.onclick = () => {
-            window.location.href = `workspace.html?incident=${incident.id}`;
-          };
-          list.appendChild(card);
-        });
+        allIncidents = data.incidents;
+        renderStats();
+        renderIncidents('all');
       })
       .catch(err => {
-        document.getElementById('incident-list').innerHTML = 
-          '<p style="color: red;">Ошибка: не удалось загрузить инциденты.</p>';
+        document.getElementById('incident-list').innerHTML = '<div class="no-incidents">Ошибка загрузки инцидентов</div>';
         console.error(err);
       });
-  </script>
-  <div style="text-align:center; margin-top:30px;">
-  <button onclick="window.location.href='profile.html'" 
-          style="background:#334155; color:white; border:none; padding:10px 20px; border-radius:6px; cursor:pointer;">
-    📊 Посмотреть мой прогресс
-  </button>
-</div>
-</body>
 
+    function renderStats() {
+      const total = allIncidents.length;
+      const completedIds = Object.keys(completedData);
+      const completed = completedIds.length;
+
+      let totalScore = 0, totalMax = 0;
+      completedIds.forEach(id => {
+        const r = completedData[id];
+        totalScore += r.score || 0;
+        totalMax += r.maxScore || 1;
+      });
+      const accuracy = totalMax ? Math.round((totalScore / totalMax) * 100) : 0;
+
+      document.getElementById('total-incidents').textContent = total;
+      document.getElementById('completed-count').textContent = completed;
+      document.getElementById('accuracy').textContent = accuracy + '%';
+    }
+
+    function renderIncidents(difficultyFilter) {
+      const list = document.getElementById('incident-list');
+      const filtered = allIncidents.filter(inc => {
+        if (difficultyFilter === 'all') return true;
+        return inc.difficulty.toLowerCase() === difficultyFilter;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="no-incidents">Нет инцидентов с выбранными параметрами</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(inc => {
+        const isCompleted = completedData[inc.id];
+        const status = isCompleted ? '✅ ' : '';
+        const diffClass = `difficulty-${inc.difficulty.toLowerCase().replace(' ', '-')}`;
+        return `
+          <div class="incident-card" onclick="openIncident('${inc.id}')">
+            <div class="incident-title">${status}${inc.title}</div>
+            <div class="incident-meta">
+              <span class="${diffClass}">● ${inc.difficulty}</span>
+            </div>
+            <div class="incident-desc">${inc.description}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openIncident(id) {
+      window.location.href = `workspace.html?incident=${id}`;
+    }
+
+    // Фильтрация
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const diff = btn.dataset.difficulty;
+        renderIncidents(diff);
+      });
+    });
+  </script>
+</body>
 </html>

@@ -1,0 +1,27 @@
+{
+  "ioc": {
+    "domains": ["evil-domain.ru"],
+    "ips": ["185.123.45.67"],
+    "urls": ["http://evil-domain.ru/payload.exe", "http://evil-domain.ru/exfil"],
+    "hashes": []
+  },
+  "logic_checks": [
+    {
+      "id": "threat_classification",
+      "type": "classification",
+      "expected": "phishing",
+      "description": "Угроза должна быть классифицирована как фишинг"
+    },
+    {
+      "id": "data_exfiltration",
+      "type": "boolean",
+      "expected": true,
+      "description": "Была ли утечка данных? (да/нет)"
+    }
+  ],
+  "hints": [
+    "Письмо пришло от поддельного HR-отдела.",
+    "В логах прокси есть POST-запрос — это признак утечки данных.",
+    "Тип атаки: фишинг с последующей экзфильтрацией."
+  ]
+}

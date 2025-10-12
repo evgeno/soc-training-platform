@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Мой прогресс — SOC Training</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      color: #818cf8;
+    }
+    .summary {
+      background: #1e293b;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    .incident-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 16px;
+      margin: 12px 0;
+    }
+    .badge {
+      display: inline-block;
+      background: #10b981;
+      color: #065f46;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.85em;
+      margin-right: 6px;
+      font-weight: bold;
+    }
+    .no-data {
+      text-align: center;
+      color: #94a3b8;
+      font-style: italic;
+    }
+    button {
+      background: #334155;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📊 Мой прогресс</h1>
+
+    <div class="summary" id="summary">
+      Загрузка данных...
+    </div>
+
+    <div id="completed-list">
+      <!-- Список пройденных инцидентов -->
+    </div>
+
+    <button onclick="window.location.href='index.html'">← К инцидентам</button>
+    <button onclick="exportProgress()">📤 Экспорт прогресса</button>
+  </div>
+
+  <script>
+    // Загружаем список инцидентов для отображения названий
+    let incidentTitles = {};
+
+    fetch('incidents/index.json')
+      .then(res => res.json())
+      .then(data => {
+        data.incidents.forEach(inc => {
+          incidentTitles[inc.id] = inc.title;
+        });
+        renderProfile();
+      })
+      .catch(() => {
+        incidentTitles = {};
+        renderProfile();
+      });
+
+    function renderProfile() {
+      const completed = JSON.parse(localStorage.getItem('completed') || '{}');
+      const summaryEl = document.getElementById('summary');
+      const listEl = document.getElementById('completed-list');
+
+      const incidentIds = Object.keys(completed);
+      if (incidentIds.length === 0) {
+        summaryEl.innerHTML = 'Вы ещё не завершили ни одного инцидента.';
+        listEl.innerHTML = '<p class="no-data">Начните с первого инцидента!</p>';
+        return;
+      }
+
+      // Подсчёт статистики
+      let totalScore = 0;
+      let totalMax = 0;
+      let totalTime = 0;
+
+      incidentIds.forEach(id => {
+        const r = completed[id];
+        totalScore += r.score || 0;
+        totalMax += r.maxScore || 1;
+        totalTime += r.timeSpent || 0;
+      });
+
+      const avgScore = totalMax ? Math.round((totalScore / totalMax) * 100) : 0;
+
+      summaryEl.innerHTML = `
+        <strong>Пройдено инцидентов:</strong> ${incidentIds.length}<br>
+        <strong>Общий результат:</strong> ${totalScore} / ${totalMax} (${avgScore}%)<br>
+        <strong>Общее время:</strong> ${Math.floor(totalTime / 60)} мин ${totalTime % 60} сек
+      `;
+
+      // Список инцидентов
+      listEl.innerHTML = '';
+      incidentIds.forEach(id => {
+        const r = completed[id];
+        const title = incidentTitles[id] || id;
+        const percent = r.maxScore ? Math.round((r.score / r.maxScore) * 100) : 0;
+        const badges = getBadges(r);
+
+        const card = document.createElement('div');
+        card.className = 'incident-card';
+        card.innerHTML = `
+          <strong>${title}</strong><br>
+          Результат: ${r.score} / ${r.maxScore} (${percent}%)<br>
+          Время: ${r.timeSpent} сек<br>
+          ${badges.length ? '<div>' + badges.map(b => `<span class="badge">${b}</span>`).join('') + '</div>' : ''}
+          <small>Завершено: ${new Date(r.completedAt).toLocaleString()}</small>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function getBadges(report) {
+      const badges = [];
+      if (report.score === report.maxScore) badges.push('✅ 100%');
+      if (report.timeSpent < 60) badges.push('⏱️ Быстро');
+      if ((report.score / report.maxScore) === 1 && (localStorage.getItem(`hints_${Object.keys(JSON.parse(localStorage.getItem('completed') || '{}'))[0]}`) === '0' || !localStorage.getItem(`hints_${Object.keys(JSON.parse(localStorage.getItem('completed') || '{}'))[0]}`))) {
+        // Упрощённая логика: если подсказок не использовано
+        const incidentId = Object.keys(JSON.parse(localStorage.getItem('completed') || '{}')).find(id => JSON.parse(localStorage.getItem('completed'))[id] === report);
+        if (localStorage.getItem(`hints_${incidentId}`) === '0' || !localStorage.getItem(`hints_${incidentId}`)) {
+          badges.push('🧠 Без подсказок');
+        }
+      }
+      return badges;
+    }
+
+    function exportProgress() {
+      const data = {
+        exportedAt: new Date().toISOString(),
+        completed: JSON.parse(localStorage.getItem('completed') || '{}')
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'soc-progress.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

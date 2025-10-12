@@ -235,6 +235,9 @@
   </div>
 
   <script>
+    function showPlaybooks() {
+      window.location.href = 'playbooks.html';
+    }
     const urlParams = new URLSearchParams(window.location.search);
     const incidentId = urlParams.get('incident');
     let validationRules = null;
@@ -585,6 +588,7 @@
   </div>  
 </body>
 </html>
+
 
 
 

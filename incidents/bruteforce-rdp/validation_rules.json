@@ -1,27 +1,21 @@
 {
   "ioc": {
-    "domains": ["evil-domain.ru"],
-    "ips": ["185.123.45.67"],
-    "urls": ["http://evil-domain.ru/payload.exe", "http://evil-domain.ru/exfil"],
+    "domains": [],
+    "ips": ["94.131.22.45"],
+    "urls": [],
     "hashes": []
   },
   "logic_checks": [
     {
       "id": "threat_classification",
       "type": "classification",
-      "expected": "phishing",
-      "description": "Угроза должна быть классифицирована как фишинг"
-    },
-    {
-      "id": "data_exfiltration",
-      "type": "boolean",
-      "expected": true,
-      "description": "Была ли утечка данных? (да/нет)"
+      "expected": "bruteforce",
+      "description": "Угроза должна быть классифицирована как брутфорс"
     }
   ],
   "hints": [
-    "Письмо пришло от поддельного HR-отдела.",
-    "В логах прокси есть POST-запрос — это признак утечки данных.",
-    "Тип атаки: фишинг с последующей экзфильтрацией."
+    "Множество неудачных попыток входа с одного IP.",
+    "Атака направлена на RDP и SSH.",
+    "Это классическая атака подбором пароля (bruteforce)."
   ]
 }

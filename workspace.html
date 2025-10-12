@@ -509,6 +509,65 @@
         alert('Больше нет подсказок.');
       }
     }
+    //add block
+    let currentIncidentData = null;
+
+    function openReportModal() {
+      if (!validationRules || !incidentId) return;
+
+      document.getElementById('report-title').textContent = document.getElementById('incident-title').textContent;
+  
+      // Автозаполнение
+      const iocs = [
+        ...validationRules.ioc.domains || [],
+        ...validationRules.ioc.ips || [],
+        ...validationRules.ioc.urls || [],
+        ...validationRules.ioc.hashes || []
+      ].join(', ');
+
+      const mitreLine = validationRules.mitre?.techniques 
+        ? `MITRE ATT&CK: ${validationRules.mitre.techniques.join(', ')}` 
+        : '';
+
+      const classification = document.getElementById('classification-select').value || 'не указано';
+      const exfil = document.getElementById('exfil-select').value === 'yes' ? 'Да' : 'Нет';
+
+      document.getElementById('auto-report').innerHTML = `
+        Классификация угрозы: ${classification}<br>
+        Утечка данных: ${exfil}<br>
+        Обнаруженные IOC: ${iocs || '—'}<br>
+        ${mitreLine}
+      `;
+
+      document.getElementById('report-modal').style.display = 'block';
+    }
+
+    function closeReportModal() {
+      document.getElementById('report-modal').style.display = 'none';
+    }
+
+    // Экспорт в PDF через библиотеку jsPDF (подключаем из CDN)
+    function exportReportToPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      doc.setFont("courier");
+      doc.setFontSize(12);
+      doc.text("ОТЧЁТ ПО ИНЦИДЕНТУ", 14, 20);
+      doc.text(`Инцидент: ${document.getElementById('report-title').textContent}`, 14, 30);
+      doc.text("Краткое резюме:", 14, 45);
+      doc.text(document.getElementById('executive-summary').value || "(не заполнено)", 14, 55);
+      doc.text("Технические детали:", 14, 75);
+      doc.text(document.getElementById('technical-details').value || "(не заполнено)", 14, 85);
+
+      doc.text("Автоматически заполненные данные:", 14, 110);
+      const autoText = document.getElementById('auto-report').innerText;
+      const splitAuto = doc.splitTextToSize(autoText, 180);
+      doc.text(splitAuto, 14, 120);
+
+      doc.save(`SOC_Report_${incidentId}_${new Date().toISOString().slice(0,10)}.pdf`);
+    }
+
   </script>
   <div id="report-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000;">
     <div style="background:#121826; color:white; margin:40px auto; padding:20px; width:90%; max-width:800px; border-radius:8px; font-family:monospace;">

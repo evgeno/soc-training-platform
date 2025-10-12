@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Плейбуки — SOC Training SIEM</title>
+  <style>
+    body { font-family: 'Consolas', monospace; background: #0b0f19; color: #e2e8f0; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { color: #60a5fa; text-align: center; }
+    .playbook { background: #121826; padding: 16px; margin: 16px 0; border-radius: 6px; border-left: 4px solid #60a5fa; }
+    .playbook h2 { margin-top: 0; color: #fbbf24; }
+    pre { background: #0c111d; padding: 12px; border-radius: 4px; overflow: auto; }
+    button { background: #334155; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📘 Плейбуки реагирования</h1>
+
+    <div class="playbook">
+      <h2>Фишинг (Phishing)</h2>
+      <p><strong>Триггер:</strong> Жалоба пользователя, подозрительное письмо</p>
+      <p><strong>Шаги:</strong></p>
+      <ol>
+        <li>Извлечь письмо (файл .eml)</li>
+        <li>Проверить Return-Path и From</li>
+        <li>Найти вложения и ссылки</li>
+        <li>Проверить домены в VirusTotal</li>
+        <li>Поиск в прокси-логах по URL</li>
+        <li>Определить IOC: IP, домен, хеш</li>
+      </ol>
+      <p><strong>MITRE:</strong> T1566 (Phishing)</p>
+    </div>
+
+    <div class="playbook">
+      <h2>Брутфорс RDP/SSH</h2>
+      <p><strong>Триггер:</strong> Много неудачных входов в логах</p>
+      <p><strong>Шаги:</strong></p>
+      <ol>
+        <li>Найти источник атаки (IP)</li>
+        <li>Проверить геолокацию IP</li>
+        <li>Заблокировать IP на фаерволе</li>
+        <li>Проверить успешные входы с этого IP</li>
+        <li>Сменить пароли затронутых учётных записей</li>
+      </ol>
+      <p><strong>MITRE:</strong> T1110 (Brute Force)</p>
+    </div>
+
+    <button onclick="window.history.back()">← Назад</button>
+  </div>
+</body>
+</html>

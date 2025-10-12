@@ -26,10 +26,12 @@
       height: calc(100vh - 60px);
     }
     .sidebar {
-      width: 200px;
+      width: 250px;
       background: #1e293b;
       padding: 12px;
       border-right: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
     }
     .sidebar button {
       display: block;
@@ -46,6 +48,39 @@
     .sidebar button:hover {
       background: #475569;
     }
+    .notes {
+      margin-top: 16px;
+    }
+    .notes textarea {
+      width: 100%;
+      height: 80px;
+      background: #1e293b;
+      color: white;
+      border: 1px solid #334155;
+      border-radius: 4px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    .check-section {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid #334155;
+    }
+    .check-section input {
+      width: 100%;
+      padding: 6px;
+      margin: 4px 0;
+      background: #0f172a;
+      color: white;
+      border: 1px solid #334155;
+      border-radius: 3px;
+    }
+    .check-section button {
+      background: #10b981;
+      color: white;
+      font-weight: bold;
+    }
     .content {
       flex: 1;
       padding: 16px;
@@ -61,19 +96,14 @@
       font-size: 14px;
       line-height: 1.4;
     }
-    .notes {
-      margin-top: 16px;
+    #feedback {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 6px;
+      display: none;
     }
-    .notes textarea {
-      width: 100%;
-      height: 100px;
-      background: #1e293b;
-      color: white;
-      border: 1px solid #334155;
-      border-radius: 4px;
-      padding: 8px;
-      font-family: monospace;
-    }
+    .success { background: #065f46; color: #bbf7d0; }
+    .warning { background: #7c2d12; color: #fed7aa; }
   </style>
 </head>
 <body>
@@ -83,14 +113,21 @@
 
   <div class="workspace">
     <div class="sidebar">
-      <div id="artifact-list">
-        <!-- Артефакты будут здесь -->
-      </div>
+      <div id="artifact-list"></div>
+
       <div class="notes">
         <label>Ваши заметки:</label><br>
         <textarea id="notes-field" placeholder="Запишите свои наблюдения..."></textarea>
       </div>
-      <button onclick="checkAnswers()">Проверить ответы</button>
+
+      <div class="check-section">
+        <label>Ваш ответ (например, домен или IP):</label>
+        <input type="text" id="user-answer" placeholder="evil-domain.ru" />
+        <button onclick="checkAnswers()">Проверить ответ</button>
+        <div id="feedback"></div>
+        <button onclick="showHint()">Показать подсказку</button>
+      </div>
+
       <button onclick="window.location.href='index.html'">← Назад к инцидентам</button>
     </div>
 
@@ -100,25 +137,27 @@
   </div>
 
   <script>
-    // Получаем ID инцидента из URL (например: ?incident=phishing-01)
     const urlParams = new URLSearchParams(window.location.search);
     const incidentId = urlParams.get('incident');
+    let validationRules = null;
 
     if (!incidentId) {
       document.getElementById('incident-title').textContent = 'Ошибка: не указан инцидент';
     } else {
-      // Загружаем метаданные инцидента
-      fetch(`incidents/${incidentId}/metadata.json`)
-        .then(response => response.json())
-        .then(metadata => {
-          document.getElementById('incident-title').textContent = metadata.title || incidentId;
-          loadArtifacts(incidentId, metadata.artifacts || []);
-          loadNotes(incidentId);
-        })
-        .catch(err => {
-          document.getElementById('incident-title').textContent = 'Ошибка загрузки инцидента';
-          console.error(err);
-        });
+      Promise.all([
+        fetch(`incidents/${incidentId}/metadata.json`).then(r => r.json()),
+        fetch(`incidents/${incidentId}/validation.json`).then(r => r.json())
+      ])
+      .then(([metadata, validation]) => {
+        validationRules = validation;
+        document.getElementById('incident-title').textContent = metadata.title || incidentId;
+        loadArtifacts(incidentId, metadata.artifacts || []);
+        loadNotes(incidentId);
+      })
+      .catch(err => {
+        document.getElementById('incident-title').textContent = 'Ошибка загрузки инцидента';
+        console.error(err);
+      });
     }
 
     function loadArtifacts(incidentId, artifacts) {
@@ -134,15 +173,12 @@
 
     function loadArtifactFile(incidentId, filename) {
       fetch(`incidents/${incidentId}/${filename}`)
-        .then(response => {
-          if (!response.ok) throw new Error('Файл не найден');
-          return response.text();
-        })
+        .then(response => response.text())
         .then(text => {
           document.getElementById('artifact-content').textContent = text;
         })
         .catch(err => {
-          document.getElementById('artifact-content').textContent = `Ошибка загрузки файла "${filename}": ${err.message}`;
+          document.getElementById('artifact-content').textContent = `Ошибка: ${err.message}`;
         });
     }
 
@@ -151,14 +187,61 @@
       if (saved) {
         document.getElementById('notes-field').value = saved;
       }
-      // Сохраняем при изменении
       document.getElementById('notes-field').oninput = () => {
         localStorage.setItem(`notes_${incidentId}`, document.getElementById('notes-field').value);
       };
     }
 
     function checkAnswers() {
-      alert('Функция проверки будет добавлена в следующем модуле.\nПока вы можете анализировать вручную!');
+      const userAnswer = document.getElementById('user-answer').value.trim().toLowerCase();
+      const feedbackEl = document.getElementById('feedback');
+
+      if (!validationRules || !userAnswer) {
+        showFeedback('Введите ответ для проверки.', 'warning');
+        return;
+      }
+
+      // Проверяем по всем типам IOC
+      const allIocs = [
+        ...validationRules.ioc.domains.map(d => d.toLowerCase()),
+        ...validationRules.ioc.ips.map(ip => ip.toLowerCase()),
+        ...validationRules.ioc.urls.map(u => u.toLowerCase()),
+        ...validationRules.ioc.hashes.map(h => h.toLowerCase())
+      ];
+
+      if (allIocs.includes(userAnswer)) {
+        showFeedback('✅ Верно! Это подозрительный индикатор.', 'success');
+        // Сохраняем успех
+        const completed = JSON.parse(localStorage.getItem('completed') || '{}');
+        if (!completed[incidentId]) completed[incidentId] = {};
+        completed[incidentId][userAnswer] = true;
+        localStorage.setItem('completed', JSON.stringify(completed));
+      } else {
+        showFeedback('❌ Не найдено. Попробуйте ещё раз или воспользуйтесь подсказкой.', 'warning');
+      }
+    }
+
+    function showFeedback(text, type) {
+      const el = document.getElementById('feedback');
+      el.textContent = text;
+      el.className = type;
+      el.style.display = 'block';
+    }
+
+    function showHint() {
+      if (!validationRules) {
+        alert('Подсказки недоступны.');
+        return;
+      }
+      const hintsUsed = parseInt(localStorage.getItem(`hints_${incidentId}`) || '0');
+      const hints = validationRules.hints || [];
+
+      if (hintsUsed < hints.length) {
+        alert(`Подсказка ${hintsUsed + 1}: ${hints[hintsUsed]}`);
+        localStorage.setItem(`hints_${incidentId}`, String(hintsUsed + 1));
+      } else {
+        alert('Больше нет подсказок.');
+      }
     }
   </script>
 </body>

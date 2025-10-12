@@ -177,8 +177,9 @@
       SOC TRAINING SIEM
     </div>
     <div>
-     <button onclick="toggleIocPanel()" style="background:#334155; color:white; border:none; padding:4px 8px; border-radius:4px; margin-right:8px;">IOC: <span id="ioc-count">0</span></button>
-     <button onclick="showPlaybooks()" style="background:#334155; color:white; border:none; padding:4px 8px; border-radius:4px;">📘 Плейбуки</button>
+      <button onclick="toggleIocPanel()" style="background:#334155; color:white; border:none; padding:4px 8px; border-radius:4px; margin-right:8px;">IOC: <span id="ioc-count">0</span></button>
+      <button onclick="showPlaybooks()" style="background:#334155; color:white; border:none; padding:4px 8px; border-radius:4px;">📘 Плейбуки</button>
+      <span id="mitre-badge" style="color:#fbbf24; font-size:12px; margin-left:12px;"></span>
     </div>
   </div>
 
@@ -215,6 +216,7 @@
         </select>
         <button onclick="submitAnswers()">Проверить всё</button>
         <button onclick="showHint()">Подсказка</button>
+        <button onclick="openReportModal()" style="background:#8b5cf6; color:white; margin-top:8px;">📄 Создать отчёт</button>
         <div id="feedback"></div>
       </div>
 
@@ -247,6 +249,12 @@
       ])
       .then(([metadata, validation]) => {
         validationRules = validation;
+        if (validationRules.mitre && validationRules.mitre.techniques) {
+          const techLinks = validationRules.mitre.techniques
+            .map(t => `<a href="https://attack.mitre.org/techniques/${t}" target="_blank" style="color:#fbbf24;">${t}</a>`)
+            .join(', ');
+          document.getElementById('mitre-badge').innerHTML = `MITRE: ${techLinks}`;
+        }
         document.getElementById('incident-title').textContent = metadata.title || incidentId;
         loadArtifacts(incidentId, metadata.artifacts || []);
         loadNotes(incidentId);
@@ -502,7 +510,21 @@
       }
     }
   </script>
+  <div id="report-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000;">
+    <div style="background:#121826; color:white; margin:40px auto; padding:20px; width:90%; max-width:800px; border-radius:8px; font-family:monospace;">
+      <h3>📝 Отчёт по инциденту: <span id="report-title"></span></h3>
+      <textarea id="executive-summary" placeholder="Краткое резюме для руководства (1-2 предложения)" style="width:100%; height:60px; background:#0f172a; color:white; border:1px solid #334155; padding:8px; margin:10px 0;"></textarea>
+      <textarea id="technical-details" placeholder="Технические детали: найденные IOC, временные метки, анализ" style="width:100%; height:120px; background:#0f172a; color:white; border:1px solid #334155; padding:8px; margin:10px 0;"></textarea>
+    
+      <div><strong>Автоматически заполнено:</strong></div>
+      <div id="auto-report" style="background:#0f172a; padding:10px; border-radius:4px; margin:10px 0; font-size:13px;"></div>
+
+      <button onclick="exportReportToPDF()" style="background:#10b981; color:white; border:none; padding:8px 16px; margin-right:10px;">📥 Экспорт в PDF</button>
+      <button onclick="closeReportModal()" style="background:#64748b; color:white; border:none; padding:8px 16px;">Закрыть</button>
+    </div>
+  </div>  
 </body>
 </html>
+
 
 

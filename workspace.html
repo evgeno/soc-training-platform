@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Рабочая среда — SOC Training</title>
   <style>
+    /* ... (стили без изменений) ... */
     body {
       font-family: 'Segoe UI', monospace;
       background: #0f172a;
@@ -26,7 +27,7 @@
       height: calc(100vh - 60px);
     }
     .sidebar {
-      width: 250px;
+      width: 280px;
       background: #1e293b;
       padding: 12px;
       border-right: 1px solid #334155;
@@ -63,11 +64,11 @@
       font-size: 13px;
     }
     .check-section {
-      margin-top: auto;
+      margin-top: 16px;
       padding-top: 16px;
       border-top: 1px solid #334155;
     }
-    .check-section input {
+    .check-section input, .check-section select {
       width: 100%;
       padding: 6px;
       margin: 4px 0;
@@ -80,6 +81,7 @@
       background: #10b981;
       color: white;
       font-weight: bold;
+      margin-top: 8px;
     }
     .content {
       flex: 1;
@@ -104,6 +106,13 @@
     }
     .success { background: #065f46; color: #bbf7d0; }
     .warning { background: #7c2d12; color: #fed7aa; }
+    .final-report {
+      background: #1e293b;
+      padding: 12px;
+      margin-top: 12px;
+      border-radius: 6px;
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -121,11 +130,31 @@
       </div>
 
       <div class="check-section">
-        <label>Ваш ответ (например, домен или IP):</label>
-        <input type="text" id="user-answer" placeholder="evil-domain.ru" />
-        <button onclick="checkAnswers()">Проверить ответ</button>
+        <label>IOC (домен, IP, URL):</label>
+        <input type="text" id="ioc-input" placeholder="evil-domain.ru" />
+
+        <label>Классификация угрозы:</label>
+        <select id="classification-select">
+          <option value="">— Выберите —</option>
+          <option value="phishing">Фишинг</option>
+          <option value="bruteforce">Брутфорс</option>
+          <option value="malware">Вредоносное ПО</option>
+          <option value="ddos">DDoS</option>
+        </select>
+
+        <label>Была ли утечка данных?</label>
+        <select id="exfil-select">
+          <option value="">— Выберите —</option>
+          <option value="yes">Да</option>
+          <option value="no">Нет</option>
+        </select>
+
+        <button onclick="submitAnswers()">Проверить всё</button>
+        <button onclick="showHint()">Подсказка</button>
+
         <div id="feedback"></div>
-        <button onclick="showHint()">Показать подсказку</button>
+
+        <div id="final-report" class="final-report"></div>
       </div>
 
       <button onclick="window.location.href='index.html'">← Назад к инцидентам</button>
@@ -140,13 +169,14 @@
     const urlParams = new URLSearchParams(window.location.search);
     const incidentId = urlParams.get('incident');
     let validationRules = null;
+    let startTime = Date.now();
 
     if (!incidentId) {
       document.getElementById('incident-title').textContent = 'Ошибка: не указан инцидент';
     } else {
       Promise.all([
         fetch(`incidents/${incidentId}/metadata.json`).then(r => r.json()),
-        fetch(`incidents/${incidentId}/validation.json`).then(r => r.json())
+        fetch(`incidents/${incidentId}/validation_rules.json`).then(r => r.json())
       ])
       .then(([metadata, validation]) => {
         validationRules = validation;
@@ -159,6 +189,8 @@
         console.error(err);
       });
     }
+
+    // ... (функции loadArtifacts, loadArtifactFile, loadNotes — без изменений) ...
 
     function loadArtifacts(incidentId, artifacts) {
       const list = document.getElementById('artifact-list');
@@ -192,40 +224,97 @@
       };
     }
 
-    function checkAnswers() {
-      const userAnswer = document.getElementById('user-answer').value.trim().toLowerCase();
-      const feedbackEl = document.getElementById('feedback');
-
-      if (!validationRules || !userAnswer) {
-        showFeedback('Введите ответ для проверки.', 'warning');
-        return;
-      }
-
-      // Проверяем по всем типам IOC
-      const allIocs = [
-        ...validationRules.ioc.domains.map(d => d.toLowerCase()),
-        ...validationRules.ioc.ips.map(ip => ip.toLowerCase()),
-        ...validationRules.ioc.urls.map(u => u.toLowerCase()),
-        ...validationRules.ioc.hashes.map(h => h.toLowerCase())
-      ];
-
-      if (allIocs.includes(userAnswer)) {
-        showFeedback('✅ Верно! Это подозрительный индикатор.', 'success');
-        // Сохраняем успех
-        const completed = JSON.parse(localStorage.getItem('completed') || '{}');
-        if (!completed[incidentId]) completed[incidentId] = {};
-        completed[incidentId][userAnswer] = true;
-        localStorage.setItem('completed', JSON.stringify(completed));
-      } else {
-        showFeedback('❌ Не найдено. Попробуйте ещё раз или воспользуйтесь подсказкой.', 'warning');
-      }
+    function normalize(str) {
+      return str.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
     }
 
-    function showFeedback(text, type) {
-      const el = document.getElementById('feedback');
-      el.textContent = text;
-      el.className = type;
-      el.style.display = 'block';
+    function submitAnswers() {
+      const iocInput = normalize(document.getElementById('ioc-input').value);
+      const classification = document.getElementById('classification-select').value;
+      const exfilAnswer = document.getElementById('exfil-select').value;
+
+      let score = 0;
+      let maxScore = 0;
+      let feedback = [];
+
+      // --- Проверка IOC ---
+      if (validationRules.ioc) {
+        const allIocs = [
+          ...validationRules.ioc.domains || [],
+          ...validationRules.ioc.ips || [],
+          ...validationRules.ioc.urls || [],
+          ...validationRules.ioc.hashes || []
+        ].map(normalize);
+
+        if (iocInput && allIocs.includes(iocInput)) {
+          score += 1;
+          feedback.push('✅ IOC верный');
+        } else if (iocInput) {
+          feedback.push('❌ IOC не найден');
+        }
+        maxScore += 1;
+      }
+
+      // --- Проверка логических выводов ---
+      const logicAnswers = {};
+      if (validationRules.logic_checks) {
+        validationRules.logic_checks.forEach(check => {
+          maxScore += 1;
+          if (check.id === 'threat_classification') {
+            if (classification === check.expected) {
+              score += 1;
+              feedback.push('✅ Классификация верна');
+              logicAnswers.threat_classification = true;
+            } else {
+              feedback.push('❌ Неверная классификация');
+            }
+          } else if (check.id === 'data_exfiltration') {
+            const expectedBool = check.expected;
+            const userBool = (exfilAnswer === 'yes');
+            if (userBool === expectedBool) {
+              score += 1;
+              feedback.push('✅ Ответ по утечке верен');
+              logicAnswers.data_exfiltration = true;
+            } else {
+              feedback.push('❌ Неверный ответ по утечке');
+            }
+          }
+        });
+      }
+
+      // --- Сохраняем результат ---
+      const timeSpent = Math.round((Date.now() - startTime) / 1000);
+      const report = {
+        score,
+        maxScore,
+        timeSpent,
+        completedAt: new Date().toISOString(),
+        answers: {
+          ioc: iocInput,
+          classification,
+          exfiltration: exfilAnswer
+        }
+      };
+
+      let completed = JSON.parse(localStorage.getItem('completed') || '{}');
+      if (!completed[incidentId]) completed[incidentId] = {};
+      completed[incidentId] = { ...completed[incidentId], ...report, logicAnswers };
+      localStorage.setItem('completed', JSON.stringify(completed));
+
+      // --- Отображаем фидбек ---
+      const feedbackEl = document.getElementById('feedback');
+      feedbackEl.innerHTML = feedback.join('<br>');
+      feedbackEl.className = (score === maxScore) ? 'success' : 'warning';
+      feedbackEl.style.display = 'block';
+
+      // --- Финальный отчёт ---
+      const finalReportEl = document.getElementById('final-report');
+      finalReportEl.innerHTML = `
+        <strong>Результат:</strong> ${score} / ${maxScore}<br>
+        <strong>Время:</strong> ${timeSpent} сек<br>
+        <small>Данные сохранены в вашем браузере.</small>
+      `;
+      finalReportEl.style.display = 'block';
     }
 
     function showHint() {

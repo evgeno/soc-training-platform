@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Рабочая среда — SOC Training</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', monospace;
+      background: #0f172a;
+      color: #e2e8f0;
+      margin: 0;
+      padding: 0;
+    }
+    .header {
+      background: #1e293b;
+      padding: 12px 20px;
+      border-bottom: 1px solid #334155;
+    }
+    .header h2 {
+      margin: 0;
+      color: #60a5fa;
+    }
+    .workspace {
+      display: flex;
+      height: calc(100vh - 60px);
+    }
+    .sidebar {
+      width: 200px;
+      background: #1e293b;
+      padding: 12px;
+      border-right: 1px solid #334155;
+    }
+    .sidebar button {
+      display: block;
+      width: 100%;
+      padding: 8px;
+      margin: 4px 0;
+      background: #334155;
+      color: white;
+      border: none;
+      text-align: left;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .sidebar button:hover {
+      background: #475569;
+    }
+    .content {
+      flex: 1;
+      padding: 16px;
+      overflow: auto;
+    }
+    pre {
+      background: #0c111d;
+      color: #cbd5e1;
+      padding: 16px;
+      border-radius: 6px;
+      overflow: auto;
+      white-space: pre-wrap;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .notes {
+      margin-top: 16px;
+    }
+    .notes textarea {
+      width: 100%;
+      height: 100px;
+      background: #1e293b;
+      color: white;
+      border: 1px solid #334155;
+      border-radius: 4px;
+      padding: 8px;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h2 id="incident-title">Загрузка инцидента...</h2>
+  </div>
+
+  <div class="workspace">
+    <div class="sidebar">
+      <div id="artifact-list">
+        <!-- Артефакты будут здесь -->
+      </div>
+      <div class="notes">
+        <label>Ваши заметки:</label><br>
+        <textarea id="notes-field" placeholder="Запишите свои наблюдения..."></textarea>
+      </div>
+      <button onclick="checkAnswers()">Проверить ответы</button>
+      <button onclick="window.location.href='index.html'">← Назад к инцидентам</button>
+    </div>
+
+    <div class="content">
+      <pre id="artifact-content">Выберите артефакт для просмотра</pre>
+    </div>
+  </div>
+
+  <script>
+    // Получаем ID инцидента из URL (например: ?incident=phishing-01)
+    const urlParams = new URLSearchParams(window.location.search);
+    const incidentId = urlParams.get('incident');
+
+    if (!incidentId) {
+      document.getElementById('incident-title').textContent = 'Ошибка: не указан инцидент';
+    } else {
+      // Загружаем метаданные инцидента
+      fetch(`incidents/${incidentId}/metadata.json`)
+        .then(response => response.json())
+        .then(metadata => {
+          document.getElementById('incident-title').textContent = metadata.title || incidentId;
+          loadArtifacts(incidentId, metadata.artifacts || []);
+          loadNotes(incidentId);
+        })
+        .catch(err => {
+          document.getElementById('incident-title').textContent = 'Ошибка загрузки инцидента';
+          console.error(err);
+        });
+    }
+
+    function loadArtifacts(incidentId, artifacts) {
+      const list = document.getElementById('artifact-list');
+      list.innerHTML = '';
+      artifacts.forEach(file => {
+        const btn = document.createElement('button');
+        btn.textContent = file;
+        btn.onclick = () => loadArtifactFile(incidentId, file);
+        list.appendChild(btn);
+      });
+    }
+
+    function loadArtifactFile(incidentId, filename) {
+      fetch(`incidents/${incidentId}/${filename}`)
+        .then(response => {
+          if (!response.ok) throw new Error('Файл не найден');
+          return response.text();
+        })
+        .then(text => {
+          document.getElementById('artifact-content').textContent = text;
+        })
+        .catch(err => {
+          document.getElementById('artifact-content').textContent = `Ошибка загрузки файла "${filename}": ${err.message}`;
+        });
+    }
+
+    function loadNotes(incidentId) {
+      const saved = localStorage.getItem(`notes_${incidentId}`);
+      if (saved) {
+        document.getElementById('notes-field').value = saved;
+      }
+      // Сохраняем при изменении
+      document.getElementById('notes-field').oninput = () => {
+        localStorage.setItem(`notes_${incidentId}`, document.getElementById('notes-field').value);
+      };
+    }
+
+    function checkAnswers() {
+      alert('Функция проверки будет добавлена в следующем модуле.\nПока вы можете анализировать вручную!');
+    }
+  </script>
+</body>
+</html>

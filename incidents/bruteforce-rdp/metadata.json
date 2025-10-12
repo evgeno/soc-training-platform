@@ -1,0 +1,4 @@
+{
+  "title": "Атака подбором пароля к RDP",
+  "artifacts": ["auth.log"]
+}

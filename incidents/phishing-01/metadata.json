@@ -1,0 +1,4 @@
+{
+  "title": "Подозрительное письмо с вложением",
+  "artifacts": ["email.eml", "proxy.log"]
+}

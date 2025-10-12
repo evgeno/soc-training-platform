@@ -1,0 +1,27 @@
+Return-Path: <attacker@evil-domain.ru>
+Received: from mail.evil-domain.ru (185.123.45.67)
+	by mx.google.com with ESMTPS
+Date: Mon, 01 Apr 2024 09:12:00 +0300
+From: "HR Department" <hr@fake-company.ru>
+To: user@yourcompany.com
+Subject: Важно: обновите данные в системе!
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="boundary123"
+
+--boundary123
+Content-Type: text/plain; charset=UTF-8
+
+Уважаемый сотрудник,
+
+Пожалуйста, обновите свои данные, скачав и заполнив форму во вложении.
+
+С уважением,
+HR-отдел
+
+--boundary123
+Content-Type: application/octet-stream; name="form.exe"
+Content-Disposition: attachment; filename="form.exe"
+Content-Transfer-Encoding: base64
+
+TVqQAAMAAAA... (здесь мог бы быть вредоносный EXE, но мы оставим как есть)
+--boundary123--

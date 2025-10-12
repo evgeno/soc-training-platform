@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SOC Training Platform</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      padding: 20px;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      color: #38bdf8;
+    }
+    .incident-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 16px;
+      margin: 12px 0;
+      cursor: pointer;
+    }
+    .incident-card:hover {
+      background: #334155;
+    }
+    .difficulty {
+      font-size: 0.85em;
+      color: #fbbf24;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Инциденты для анализа</h1>
+    <div id="incident-list">
+      <!-- Сюда подгрузятся инциденты -->
+    </div>
+  </div>
+
+  <script>
+    // Загружаем список инцидентов из файла incidents/index.json
+    fetch('incidents/index.json')
+      .then(response => response.json())
+      .then(data => {
+        const list = document.getElementById('incident-list');
+        data.incidents.forEach(incident => {
+          const card = document.createElement('div');
+          card.className = 'incident-card';
+          card.innerHTML = `
+            <strong>${incident.title}</strong><br>
+            <span class="difficulty">Сложность: ${incident.difficulty}</span><br>
+            ${incident.description}
+          `;
+          card.onclick = () => {
+            window.location.href = `workspace.html?incident=${incident.id}`;
+          };
+          list.appendChild(card);
+        });
+      })
+      .catch(err => {
+        document.getElementById('incident-list').innerHTML = 
+          '<p style="color: red;">Ошибка: не удалось загрузить инциденты.</p>';
+        console.error(err);
+      });
+  </script>
+</body>
+</html>

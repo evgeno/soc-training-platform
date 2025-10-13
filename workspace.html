@@ -6,6 +6,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Рабочая среда — SOC Training</title>
   <style>
+    .header button {
+      background: #334155;
+      color: white;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: monospace;
+      font-size: 13px;
+      margin-left: 6px;
+    }
+
+    .header button:hover {
+      background: #475569;
+    }
+
     :root {
       --bg-dark: #0b0f19;
       --bg-panel: #121826;
@@ -248,426 +264,429 @@
       <img src="logo.png" alt="SIEM" style="height:28px; margin-right:10px;">
       <span id="incident-title">Загрузка инцидента...</span>
       SOC TRAINING SIEM
-    </div>    
-      <div>
-        <button onclick="toggleIocPanel()"
-          style="background:#334155; color:white; border:none; padding:4px 8px; border-radius:4px; margin-right:8px;">IOC:
-          <span id="ioc-count">0</span></button>
-        <button onclick="showPlaybooks()"
-          style="background:#334155; color:white; border:none; padding:4px 8px; border-radius:4px;">📘 Плейбуки</button>
-        <span id="mitre-badge" style="color:#fbbf24; font-size:12px; margin-left:12px;"></span>
+    </div>
+    <div>
+      <button onclick="toggleIocPanel()"
+        style="background:#334155; color:white; border:none; padding:4px 8px; border-radius:4px; margin-right:8px;">IOC:
+        <span id="ioc-count">0</span></button>
+      <button onclick="showPlaybooks()"
+        style="background:#334155; color:white; border:none; padding:4px 8px; border-radius:4px;">📘 Плейбуки</button>
+      <span id="mitre-badge" style="color:#fbbf24; font-size:12px; margin-left:12px;"></span>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div class="sidebar">
+      <div id="artifact-list"></div>
+
+      <div class="global-search">
+        <label>Поиск по всем файлам:</label>
+        <input type="text" id="global-search" placeholder="evil-domain.ru" oninput="globalSearch()" />
       </div>
+
+      <div class="notes">
+        <label>Заметки:</label><br>
+        <textarea id="notes-field" placeholder="Ваши наблюдения..."></textarea>
+      </div>
+
+      <div class="check-section">
+        <label>IOC:</label>
+        <input type="text" id="ioc-input" placeholder="evil-domain.ru" />
+        <label>Классификация:</label>
+        <select id="classification-select">
+          <option value="">— Выберите —</option>
+          <option value="phishing">Фишинг</option>
+          <option value="bruteforce">Брутфорс</option>
+          <option value="malware">Вредоносное ПО</option>
+          <option value="ransomware">Вымогатель</option>
+        </select>
+        <label>Утечка данных?</label>
+        <select id="exfil-select">
+          <option value="">— Выберите —</option>
+          <option value="yes">Да</option>
+          <option value="no">Нет</option>
+        </select>
+        <button onclick="submitAnswers()">Проверить всё</button>
+        <button onclick="showHint()">Подсказка</button>
+        <button onclick="openReportModal()" style="background:#8b5cf6; color:white; margin-top:8px;">📄 Создать
+          отчёт</button>
+        <div id="feedback"></div>
+      </div>
+
+      <div class="ioc-panel" id="ioc-panel" style="display:none;">
+        <strong>Обнаруженные IOC:</strong><br>
+        <div id="ioc-list"></div>
+      </div>
+
+      <button onclick="window.location.href='index.html'">← Инциденты</button>
     </div>
 
-    <div class="workspace">
-      <div class="sidebar">
-        <div id="artifact-list"></div>
-
-        <div class="global-search">
-          <label>Поиск по всем файлам:</label>
-          <input type="text" id="global-search" placeholder="evil-domain.ru" oninput="globalSearch()" />
-        </div>
-
-        <div class="notes">
-          <label>Заметки:</label><br>
-          <textarea id="notes-field" placeholder="Ваши наблюдения..."></textarea>
-        </div>
-
-        <div class="check-section">
-          <label>IOC:</label>
-          <input type="text" id="ioc-input" placeholder="evil-domain.ru" />
-          <label>Классификация:</label>
-          <select id="classification-select">
-            <option value="">— Выберите —</option>
-            <option value="phishing">Фишинг</option>
-            <option value="bruteforce">Брутфорс</option>
-            <option value="malware">Вредоносное ПО</option>
-            <option value="ransomware">Вымогатель</option>
-          </select>
-          <label>Утечка данных?</label>
-          <select id="exfil-select">
-            <option value="">— Выберите —</option>
-            <option value="yes">Да</option>
-            <option value="no">Нет</option>
-          </select>
-          <button onclick="submitAnswers()">Проверить всё</button>
-          <button onclick="showHint()">Подсказка</button>
-          <button onclick="openReportModal()" style="background:#8b5cf6; color:white; margin-top:8px;">📄 Создать
-            отчёт</button>
-          <div id="feedback"></div>
-        </div>
-
-        <div class="ioc-panel" id="ioc-panel" style="display:none;">
-          <strong>Обнаруженные IOC:</strong><br>
-          <div id="ioc-list"></div>
-        </div>
-
-        <button onclick="window.location.href='index.html'">← Инциденты</button>
-      </div>
-
-      <div class="content">
-        <pre id="artifact-content">Выберите артефакт</pre>
-      </div>
+    <div class="content">
+      <pre id="artifact-content">Выберите артефакт</pre>
     </div>
+  </div>
 
-    <script>
-      const urlParams = new URLSearchParams(window.location.search);
-      const incidentId = urlParams.get('incident');
-      let validationRules = null;
-      let allArtifactTexts = {}; // для глобального поиска
-      let startTime = Date.now();
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const incidentId = urlParams.get('incident');
+    let validationRules = null;
+    let allArtifactTexts = {}; // для глобального поиска
+    let startTime = Date.now();
 
-      if (!incidentId) {
-        document.getElementById('incident-title').textContent = 'Ошибка: не указан инцидент';
-      } else {
-        Promise.all([
-          fetch(`incidents/${incidentId}/metadata.json`).then(r => r.json()),
-          fetch(`incidents/${incidentId}/validation_rules.json`).then(r => r.json())
-        ])
-          .then(([metadata, validation]) => {
-            validationRules = validation;
-            if (validationRules.mitre && validationRules.mitre.techniques) {
-              const techLinks = validationRules.mitre.techniques
-                .map(t => `<a href="https://attack.mitre.org/techniques/${t}" target="_blank" style="color:#fbbf24;">${t}</a>`)
-                .join(', ');
-              document.getElementById('mitre-badge').innerHTML = `MITRE: ${techLinks}`;
-            }
-            document.getElementById('incident-title').textContent = metadata.title || incidentId;
-            loadArtifacts(incidentId, metadata.artifacts || []);
-            loadNotes(incidentId);
-          })
-          .catch(err => {
-            document.getElementById('incident-title').textContent = 'Ошибка загрузки';
-            console.error(err);
-          });
-      }
-
-      function loadArtifacts(incidentId, artifacts) {
-        const list = document.getElementById('artifact-list');
-        list.innerHTML = '';
-        artifacts.forEach(file => {
-          const btn = document.createElement('button');
-          btn.textContent = file;
-          btn.onclick = () => loadArtifactFile(incidentId, file);
-          list.appendChild(btn);
+    if (!incidentId) {
+      document.getElementById('incident-title').textContent = 'Ошибка: не указан инцидент';
+    } else {
+      Promise.all([
+        fetch(`incidents/${incidentId}/metadata.json`).then(r => r.json()),
+        fetch(`incidents/${incidentId}/validation_rules.json`).then(r => r.json())
+      ])
+        .then(([metadata, validation]) => {
+          validationRules = validation;
+          if (validationRules.mitre && validationRules.mitre.techniques) {
+            const techLinks = validationRules.mitre.techniques
+              .map(t => `<a href="https://attack.mitre.org/techniques/${t}" target="_blank" style="color:#fbbf24;">${t}</a>`)
+              .join(', ');
+            document.getElementById('mitre-badge').innerHTML = `MITRE: ${techLinks}`;
+          }
+          document.getElementById('incident-title').textContent = metadata.title || incidentId;
+          loadArtifacts(incidentId, metadata.artifacts || []);
+          loadNotes(incidentId);
+        })
+        .catch(err => {
+          document.getElementById('incident-title').textContent = 'Ошибка загрузки';
+          console.error(err);
         });
-      }
+    }
 
-      async function loadArtifactFile(incidentId, filename) {
-        try {
-          const response = await fetch(`incidents/${incidentId}/${filename}`);
-          const text = await response.text();
-          allArtifactTexts[filename] = text;
+    function loadArtifacts(incidentId, artifacts) {
+      const list = document.getElementById('artifact-list');
+      list.innerHTML = '';
+      artifacts.forEach(file => {
+        const btn = document.createElement('button');
+        btn.textContent = file;
+        btn.onclick = () => loadArtifactFile(incidentId, file);
+        list.appendChild(btn);
+      });
+    }
 
-          let highlighted = text;
+    async function loadArtifactFile(incidentId, filename) {
+      try {
+        const response = await fetch(`incidents/${incidentId}/${filename}`);
+        const text = await response.text();
+        allArtifactTexts[filename] = text;
 
-          // Определяем тип файла
-          if (filename.endsWith('.eml')) {
-            highlighted = highlightEmail(text);
-          } else if (filename.endsWith('.log') || filename.endsWith('.txt')) {
-            highlighted = highlightLog(text);
-          }
+        let highlighted = text;
 
-          // Автоматически выделяем IOC
-          highlighted = highlightIocInText(highlighted);
-
-          document.getElementById('artifact-content').innerHTML = highlighted;
-          updateIocPanel();
-        } catch (err) {
-          document.getElementById('artifact-content').textContent = `Ошибка: ${err.message}`;
-        }
-      }
-
-      function highlightEmail(text) {
-        let lines = text.split('\n');
-        let inHeaders = true;
-        let result = [];
-
-        for (let line of lines) {
-          if (line.trim() === '') {
-            inHeaders = false;
-            result.push('<br><span style="color:#64748b;">— Тело письма —</span><br>');
-            continue;
-          }
-
-          if (inHeaders && line.includes(':')) {
-            let [key, ...valueParts] = line.split(':');
-            let value = valueParts.join(':').trim();
-            result.push(`<span class="email-header"><span class="email-key">${key}:</span> <span class="email-value">${value}</span></span>`);
-          } else {
-            result.push(line);
-          }
-        }
-        return result.join('<br>');
-      }
-
-      function highlightLog(text) {
-        return text
-          .replace(/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z?)/g, '<span class="log-timestamp">$1</span>')
-          .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '<span class="log-ip">$&</span>')
-          .replace(/\b(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}\b/g, '<span class="log-domain">$&</span>')
-          .replace(/(https?:\/\/[^\s]+)/g, '<span class="log-url">$1</span>')
-          .replace(/\b([a-fA-F0-9]{32,64})\b/g, '<span class="log-hash">$1</span>')
-          .replace(/(\s)(2\d{2})(\s)/g, '$1<span class="log-status-2xx">$2</span>$3')
-          .replace(/(\s)([45]\d{2})(\s)/g, '$1<span class="log-status-4xx">$2</span>$3');
-      }
-
-      function highlightIocInText(html) {
-        if (!validationRules) return html;
-
-        let result = html;
-
-        // Собираем все IOC в один массив с типами
-        const iocList = [
-          ...(validationRules.ioc.ips || []).map(ip => ({ value: ip, type: 'ip' })),
-          ...(validationRules.ioc.domains || []).map(d => ({ value: d, type: 'domain' })),
-          ...(validationRules.ioc.urls || []).map(u => ({ value: u.replace(/^https?:\/\//, ''), type: 'url' })),
-          ...(validationRules.ioc.hashes || []).map(h => ({ value: h, type: 'hash' }))
-        ];
-
-        iocList.forEach(({ value, type }) => {
-          const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const regex = new RegExp(`\\b${escaped}\\b`, 'gi');
-          const className = `log-${type}`;
-          result = result.replace(regex, match => `<mark style="background:${type === 'ip' ? '#7c2d12' : type === 'domain' ? '#1e3a8a' : type === 'url' ? '#065f46' : '#991b1b'}; color:white; padding:0 2px; border-radius:2px;">${match}</mark>`);
-        });
-
-        return result;
-      }
-
-      function updateIocPanel() {
-        if (!validationRules) return;
-
-        const iocList = [
-          ...(validationRules.ioc.ips || []).map(ip => ({ value: ip, type: 'ip' })),
-          ...(validationRules.ioc.domains || []).map(d => ({ value: d, type: 'domain' })),
-          ...(validationRules.ioc.urls || []).map(u => ({ value: u, type: 'url' })),
-          ...(validationRules.ioc.hashes || []).map(h => ({ value: h, type: 'hash' }))
-        ];
-
-        const listEl = document.getElementById('ioc-list');
-        const countEl = document.getElementById('ioc-count');
-        listEl.innerHTML = '';
-        iocList.forEach(({ value, type }) => {
-          const span = document.createElement('span');
-          span.className = `ioc-item ioc-${type}`;
-          span.textContent = value;
-          listEl.appendChild(span);
-        });
-        countEl.textContent = iocList.length;
-      }
-
-      function toggleIocPanel() {
-        const panel = document.getElementById('ioc-panel');
-        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
-      }
-
-      function globalSearch() {
-        const term = document.getElementById('global-search').value.trim();
-        if (!term) return;
-
-        let results = [];
-        for (const [filename, content] of Object.entries(allArtifactTexts)) {
-          if (content.toLowerCase().includes(term.toLowerCase())) {
-            results.push(filename);
-          }
+        // Определяем тип файла
+        if (filename.endsWith('.eml')) {
+          highlighted = highlightEmail(text);
+        } else if (filename.endsWith('.log') || filename.endsWith('.txt')) {
+          highlighted = highlightLog(text);
         }
 
-        // Подсвечиваем кнопки найденных файлов
-        document.querySelectorAll('.sidebar button').forEach(btn => {
-          if (results.includes(btn.textContent)) {
-            btn.style.backgroundColor = '#3b82f6';
-          } else {
-            btn.style.backgroundColor = '#1e293b';
-          }
-        });
+        // Автоматически выделяем IOC
+        highlighted = highlightIocInText(highlighted);
+
+        document.getElementById('artifact-content').innerHTML = highlighted;
+        updateIocPanel();
+      } catch (err) {
+        document.getElementById('artifact-content').textContent = `Ошибка: ${err.message}`;
       }
+    }
 
-      // ... (остальные функции: loadNotes, submitAnswers, showHint — без изменений) ...
+    function highlightEmail(text) {
+      let lines = text.split('\n');
+      let inHeaders = true;
+      let result = [];
 
-      function loadNotes(incidentId) {
-        const saved = localStorage.getItem(`notes_${incidentId}`);
-        if (saved) {
-          document.getElementById('notes-field').value = saved;
-        }
-        document.getElementById('notes-field').oninput = () => {
-          localStorage.setItem(`notes_${incidentId}`, document.getElementById('notes-field').value);
-        };
-      }
-
-      function normalize(str) {
-        return str.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
-      }
-
-      function submitAnswers() {
-        const iocInput = normalize(document.getElementById('ioc-input').value);
-        const classification = document.getElementById('classification-select').value;
-        const exfilAnswer = document.getElementById('exfil-select').value;
-
-        let score = 0;
-        let maxScore = 0;
-        let feedback = [];
-
-        if (validationRules.ioc) {
-          const allIocs = [
-            ...validationRules.ioc.domains || [],
-            ...validationRules.ioc.ips || [],
-            ...validationRules.ioc.urls || [],
-            ...validationRules.ioc.hashes || []
-          ].map(normalize);
-
-          if (iocInput && allIocs.includes(iocInput)) {
-            score += 1;
-            feedback.push('✅ IOC верный');
-          } else if (iocInput) {
-            feedback.push('❌ IOC не найден');
-          }
-          maxScore += 1;
+      for (let line of lines) {
+        if (line.trim() === '') {
+          inHeaders = false;
+          result.push('<br><span style="color:#64748b;">— Тело письма —</span><br>');
+          continue;
         }
 
-        const logicAnswers = {};
-        if (validationRules.logic_checks) {
-          validationRules.logic_checks.forEach(check => {
-            maxScore += 1;
-            if (check.id === 'threat_classification') {
-              if (classification === check.expected) {
-                score += 1;
-                feedback.push('✅ Классификация верна');
-                logicAnswers.threat_classification = true;
-              } else {
-                feedback.push('❌ Неверная классификация');
-              }
-            } else if (check.id === 'data_exfiltration') {
-              const expectedBool = check.expected;
-              const userBool = (exfilAnswer === 'yes');
-              if (userBool === expectedBool) {
-                score += 1;
-                feedback.push('✅ Ответ по утечке верен');
-                logicAnswers.data_exfiltration = true;
-              } else {
-                feedback.push('❌ Неверный ответ по утечке');
-              }
-            }
-          });
-        }
-
-        const timeSpent = Math.round((Date.now() - startTime) / 1000);
-        const report = {
-          score,
-          maxScore,
-          timeSpent,
-          completedAt: new Date().toISOString(),
-          answers: { ioc: iocInput, classification, exfiltration: exfilAnswer }
-        };
-
-        let completed = JSON.parse(localStorage.getItem('completed') || '{}');
-        if (!completed[incidentId]) completed[incidentId] = {};
-        completed[incidentId] = { ...completed[incidentId], ...report, logicAnswers };
-        localStorage.setItem('completed', JSON.stringify(completed));
-
-        const feedbackEl = document.getElementById('feedback');
-        feedbackEl.innerHTML = feedback.join('<br>');
-        feedbackEl.className = (score === maxScore) ? 'success' : 'warning';
-        feedbackEl.style.display = 'block';
-      }
-
-      function showHint() {
-        if (!validationRules) {
-          alert('Подсказки недоступны.');
-          return;
-        }
-        const hintsUsed = parseInt(localStorage.getItem(`hints_${incidentId}`) || '0');
-        const hints = validationRules.hints || [];
-
-        if (hintsUsed < hints.length) {
-          alert(`Подсказка ${hintsUsed + 1}: ${hints[hintsUsed]}`);
-          localStorage.setItem(`hints_${incidentId}`, String(hintsUsed + 1));
+        if (inHeaders && line.includes(':')) {
+          let [key, ...valueParts] = line.split(':');
+          let value = valueParts.join(':').trim();
+          result.push(`<span class="email-header"><span class="email-key">${key}:</span> <span class="email-value">${value}</span></span>`);
         } else {
-          alert('Больше нет подсказок.');
+          result.push(line);
         }
       }
-      //add block
-      let currentIncidentData = null;
+      return result.join('<br>');
+    }
 
-      function openReportModal() {
-        if (!validationRules || !incidentId) return;
+    function highlightLog(text) {
+      return text
+        .replace(/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z?)/g, '<span class="log-timestamp">$1</span>')
+        .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '<span class="log-ip">$&</span>')
+        .replace(/\b(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}\b/g, '<span class="log-domain">$&</span>')
+        .replace(/(https?:\/\/[^\s]+)/g, '<span class="log-url">$1</span>')
+        .replace(/\b([a-fA-F0-9]{32,64})\b/g, '<span class="log-hash">$1</span>')
+        .replace(/(\s)(2\d{2})(\s)/g, '$1<span class="log-status-2xx">$2</span>$3')
+        .replace(/(\s)([45]\d{2})(\s)/g, '$1<span class="log-status-4xx">$2</span>$3');
+    }
 
-        document.getElementById('report-title').textContent = document.getElementById('incident-title').textContent;
+    function highlightIocInText(html) {
+      if (!validationRules) return html;
 
-        // Автозаполнение
-        const iocs = [
+      let result = html;
+
+      // Собираем все IOC в один массив с типами
+      const iocList = [
+        ...(validationRules.ioc.ips || []).map(ip => ({ value: ip, type: 'ip' })),
+        ...(validationRules.ioc.domains || []).map(d => ({ value: d, type: 'domain' })),
+        ...(validationRules.ioc.urls || []).map(u => ({ value: u.replace(/^https?:\/\//, ''), type: 'url' })),
+        ...(validationRules.ioc.hashes || []).map(h => ({ value: h, type: 'hash' }))
+      ];
+
+      iocList.forEach(({ value, type }) => {
+        const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`\\b${escaped}\\b`, 'gi');
+        const className = `log-${type}`;
+        result = result.replace(regex, match => `<mark style="background:${type === 'ip' ? '#7c2d12' : type === 'domain' ? '#1e3a8a' : type === 'url' ? '#065f46' : '#991b1b'}; color:white; padding:0 2px; border-radius:2px;">${match}</mark>`);
+      });
+
+      return result;
+    }
+
+    function updateIocPanel() {
+      if (!validationRules) return;
+
+      const iocList = [
+        ...(validationRules.ioc.ips || []).map(ip => ({ value: ip, type: 'ip' })),
+        ...(validationRules.ioc.domains || []).map(d => ({ value: d, type: 'domain' })),
+        ...(validationRules.ioc.urls || []).map(u => ({ value: u, type: 'url' })),
+        ...(validationRules.ioc.hashes || []).map(h => ({ value: h, type: 'hash' }))
+      ];
+
+      const listEl = document.getElementById('ioc-list');
+      const countEl = document.getElementById('ioc-count');
+      listEl.innerHTML = '';
+      iocList.forEach(({ value, type }) => {
+        const span = document.createElement('span');
+        span.className = `ioc-item ioc-${type}`;
+        span.textContent = value;
+        listEl.appendChild(span);
+      });
+      countEl.textContent = iocList.length;
+    }
+
+    function toggleIocPanel() {
+      const panel = document.getElementById('ioc-panel');
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function globalSearch() {
+      const term = document.getElementById('global-search').value.trim();
+      if (!term) return;
+
+      let results = [];
+      for (const [filename, content] of Object.entries(allArtifactTexts)) {
+        if (content.toLowerCase().includes(term.toLowerCase())) {
+          results.push(filename);
+        }
+      }
+
+      // Подсвечиваем кнопки найденных файлов
+      document.querySelectorAll('.sidebar button').forEach(btn => {
+        if (results.includes(btn.textContent)) {
+          btn.style.backgroundColor = '#3b82f6';
+        } else {
+          btn.style.backgroundColor = '#1e293b';
+        }
+      });
+    }
+
+    // ... (остальные функции: loadNotes, submitAnswers, showHint — без изменений) ...
+
+    function loadNotes(incidentId) {
+      const saved = localStorage.getItem(`notes_${incidentId}`);
+      if (saved) {
+        document.getElementById('notes-field').value = saved;
+      }
+      document.getElementById('notes-field').oninput = () => {
+        localStorage.setItem(`notes_${incidentId}`, document.getElementById('notes-field').value);
+      };
+    }
+
+    function normalize(str) {
+      return str.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
+    }
+
+    function submitAnswers() {
+      const iocInput = normalize(document.getElementById('ioc-input').value);
+      const classification = document.getElementById('classification-select').value;
+      const exfilAnswer = document.getElementById('exfil-select').value;
+
+      let score = 0;
+      let maxScore = 0;
+      let feedback = [];
+
+      if (validationRules.ioc) {
+        const allIocs = [
           ...validationRules.ioc.domains || [],
           ...validationRules.ioc.ips || [],
           ...validationRules.ioc.urls || [],
           ...validationRules.ioc.hashes || []
-        ].join(', ');
+        ].map(normalize);
 
-        const mitreLine = validationRules.mitre?.techniques
-          ? `MITRE ATT&CK: ${validationRules.mitre.techniques.join(', ')}`
-          : '';
+        if (iocInput && allIocs.includes(iocInput)) {
+          score += 1;
+          feedback.push('✅ IOC верный');
+        } else if (iocInput) {
+          feedback.push('❌ IOC не найден');
+        }
+        maxScore += 1;
+      }
 
-        const classification = document.getElementById('classification-select').value || 'не указано';
-        const exfil = document.getElementById('exfil-select').value === 'yes' ? 'Да' : 'Нет';
+      const logicAnswers = {};
+      if (validationRules.logic_checks) {
+        validationRules.logic_checks.forEach(check => {
+          maxScore += 1;
+          if (check.id === 'threat_classification') {
+            if (classification === check.expected) {
+              score += 1;
+              feedback.push('✅ Классификация верна');
+              logicAnswers.threat_classification = true;
+            } else {
+              feedback.push('❌ Неверная классификация');
+            }
+          } else if (check.id === 'data_exfiltration') {
+            const expectedBool = check.expected;
+            const userBool = (exfilAnswer === 'yes');
+            if (userBool === expectedBool) {
+              score += 1;
+              feedback.push('✅ Ответ по утечке верен');
+              logicAnswers.data_exfiltration = true;
+            } else {
+              feedback.push('❌ Неверный ответ по утечке');
+            }
+          }
+        });
+      }
 
-        document.getElementById('auto-report').innerHTML = `
+      const timeSpent = Math.round((Date.now() - startTime) / 1000);
+      const report = {
+        score,
+        maxScore,
+        timeSpent,
+        completedAt: new Date().toISOString(),
+        answers: { ioc: iocInput, classification, exfiltration: exfilAnswer }
+      };
+
+      let completed = JSON.parse(localStorage.getItem('completed') || '{}');
+      if (!completed[incidentId]) completed[incidentId] = {};
+      completed[incidentId] = { ...completed[incidentId], ...report, logicAnswers };
+      localStorage.setItem('completed', JSON.stringify(completed));
+
+      const feedbackEl = document.getElementById('feedback');
+      feedbackEl.innerHTML = feedback.join('<br>');
+      feedbackEl.className = (score === maxScore) ? 'success' : 'warning';
+      feedbackEl.style.display = 'block';
+    }
+
+    function showHint() {
+      if (!validationRules) {
+        alert('Подсказки недоступны.');
+        return;
+      }
+      const hintsUsed = parseInt(localStorage.getItem(`hints_${incidentId}`) || '0');
+      const hints = validationRules.hints || [];
+
+      if (hintsUsed < hints.length) {
+        alert(`Подсказка ${hintsUsed + 1}: ${hints[hintsUsed]}`);
+        localStorage.setItem(`hints_${incidentId}`, String(hintsUsed + 1));
+      } else {
+        alert('Больше нет подсказок.');
+      }
+    }
+    //add block
+    let currentIncidentData = null;
+
+    function openReportModal() {
+      if (!validationRules || !incidentId) return;
+
+      document.getElementById('report-title').textContent = document.getElementById('incident-title').textContent;
+
+      // Автозаполнение
+      const iocs = [
+        ...validationRules.ioc.domains || [],
+        ...validationRules.ioc.ips || [],
+        ...validationRules.ioc.urls || [],
+        ...validationRules.ioc.hashes || []
+      ].join(', ');
+
+      const mitreLine = validationRules.mitre?.techniques
+        ? `MITRE ATT&CK: ${validationRules.mitre.techniques.join(', ')}`
+        : '';
+
+      const classification = document.getElementById('classification-select').value || 'не указано';
+      const exfil = document.getElementById('exfil-select').value === 'yes' ? 'Да' : 'Нет';
+
+      document.getElementById('auto-report').innerHTML = `
         Классификация угрозы: ${classification}<br>
         Утечка данных: ${exfil}<br>
         Обнаруженные IOC: ${iocs || '—'}<br>
         ${mitreLine}
       `;
 
-        document.getElementById('report-modal').style.display = 'block';
-      }
+      document.getElementById('report-modal').style.display = 'block';
+    }
 
-      function closeReportModal() {
-        document.getElementById('report-modal').style.display = 'none';
-      }
+    function closeReportModal() {
+      document.getElementById('report-modal').style.display = 'none';
+    }
 
-      // Экспорт в PDF через библиотеку jsPDF (подключаем из CDN)
-      function exportReportToPDF() {
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF();
+    // Экспорт в PDF через библиотеку jsPDF (подключаем из CDN)
+    function exportReportToPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
 
-        doc.setFont("courier");
-        doc.setFontSize(12);
-        doc.text("ОТЧЁТ ПО ИНЦИДЕНТУ", 14, 20);
-        doc.text(`Инцидент: ${document.getElementById('report-title').textContent}`, 14, 30);
-        doc.text("Краткое резюме:", 14, 45);
-        doc.text(document.getElementById('executive-summary').value || "(не заполнено)", 14, 55);
-        doc.text("Технические детали:", 14, 75);
-        doc.text(document.getElementById('technical-details').value || "(не заполнено)", 14, 85);
+      doc.setFont("courier");
+      doc.setFontSize(12);
+      doc.text("ОТЧЁТ ПО ИНЦИДЕНТУ", 14, 20);
+      doc.text(`Инцидент: ${document.getElementById('report-title').textContent}`, 14, 30);
+      doc.text("Краткое резюме:", 14, 45);
+      doc.text(document.getElementById('executive-summary').value || "(не заполнено)", 14, 55);
+      doc.text("Технические детали:", 14, 75);
+      doc.text(document.getElementById('technical-details').value || "(не заполнено)", 14, 85);
 
-        doc.text("Автоматически заполненные данные:", 14, 110);
-        const autoText = document.getElementById('auto-report').innerText;
-        const splitAuto = doc.splitTextToSize(autoText, 180);
-        doc.text(splitAuto, 14, 120);
+      doc.text("Автоматически заполненные данные:", 14, 110);
+      const autoText = document.getElementById('auto-report').innerText;
+      const splitAuto = doc.splitTextToSize(autoText, 180);
+      doc.text(splitAuto, 14, 120);
 
-        doc.save(`SOC_Report_${incidentId}_${new Date().toISOString().slice(0, 10)}.pdf`);
-      }
+      doc.save(`SOC_Report_${incidentId}_${new Date().toISOString().slice(0, 10)}.pdf`);
+    }
 
-    </script>
-    <div id="report-modal"
-      style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000;">
-      <div
-        style="background:#121826; color:white; margin:40px auto; padding:20px; width:90%; max-width:800px; border-radius:8px; font-family:monospace;">
-        <h3>📝 Отчёт по инциденту: <span id="report-title"></span></h3>
-        <textarea id="executive-summary" placeholder="Краткое резюме для руководства (1-2 предложения)"
-          style="width:100%; height:60px; background:#0f172a; color:white; border:1px solid #334155; padding:8px; margin:10px 0;"></textarea>
-        <textarea id="technical-details" placeholder="Технические детали: найденные IOC, временные метки, анализ"
-          style="width:100%; height:120px; background:#0f172a; color:white; border:1px solid #334155; padding:8px; margin:10px 0;"></textarea>
+    function showPlaybooks() {
+      window.location.href = 'playbooks.html';
+    }
 
-        <div><strong>Автоматически заполнено:</strong></div>
-        <div id="auto-report"
-          style="background:#0f172a; padding:10px; border-radius:4px; margin:10px 0; font-size:13px;">
-        </div>
+  </script>
+  <div id="report-modal"
+    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000;">
+    <div
+      style="background:#121826; color:white; margin:40px auto; padding:20px; width:90%; max-width:800px; border-radius:8px; font-family:monospace;">
+      <h3>📝 Отчёт по инциденту: <span id="report-title"></span></h3>
+      <textarea id="executive-summary" placeholder="Краткое резюме для руководства (1-2 предложения)"
+        style="width:100%; height:60px; background:#0f172a; color:white; border:1px solid #334155; padding:8px; margin:10px 0;"></textarea>
+      <textarea id="technical-details" placeholder="Технические детали: найденные IOC, временные метки, анализ"
+        style="width:100%; height:120px; background:#0f172a; color:white; border:1px solid #334155; padding:8px; margin:10px 0;"></textarea>
 
-        <button onclick="exportReportToPDF()"
-          style="background:#10b981; color:white; border:none; padding:8px 16px; margin-right:10px;">📥 Экспорт в
-          PDF</button>
-        <button onclick="closeReportModal()"
-          style="background:#64748b; color:white; border:none; padding:8px 16px;">Закрыть</button>
+      <div><strong>Автоматически заполнено:</strong></div>
+      <div id="auto-report" style="background:#0f172a; padding:10px; border-radius:4px; margin:10px 0; font-size:13px;">
       </div>
+
+      <button onclick="exportReportToPDF()"
+        style="background:#10b981; color:white; border:none; padding:8px 16px; margin-right:10px;">📥 Экспорт в
+        PDF</button>
+      <button onclick="closeReportModal()"
+        style="background:#64748b; color:white; border:none; padding:8px 16px;">Закрыть</button>
     </div>
+  </div>
 </body>
 
 </html>

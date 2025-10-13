@@ -25,8 +25,9 @@
     "Тип атаки: фишинг с последующей экзфильтрацией."
   ],
   "mitre": {
-    "techniques": ["T1566", "T1071.001"],
-    "tactics": ["Initial Access", "Command and Control"]
+    "techniques": ["T1566"],
+    "tactics": ["Initial Access"]
   }
 }
+
 

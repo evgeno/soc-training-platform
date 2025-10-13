@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Рабочая среда — SOC Training</title>
   <style>
     :root {
@@ -16,6 +17,7 @@
       --danger: #f87171;
       --border: #1e293b;
     }
+
     body {
       font-family: 'Consolas', 'Courier New', monospace;
       background: var(--bg-dark);
@@ -24,6 +26,7 @@
       padding: 0;
       font-size: 14px;
     }
+
     .header {
       background: var(--bg-panel);
       padding: 12px 20px;
@@ -32,15 +35,18 @@
       justify-content: space-between;
       align-items: center;
     }
+
     .header h2 {
       margin: 0;
       color: var(--accent);
       font-size: 18px;
     }
+
     .workspace {
       display: flex;
       height: calc(100vh - 60px);
     }
+
     .sidebar {
       width: 260px;
       background: var(--bg-panel);
@@ -50,6 +56,7 @@
       flex-direction: column;
       overflow-y: auto;
     }
+
     .sidebar button {
       display: block;
       width: 100%;
@@ -64,9 +71,11 @@
       font-family: monospace;
       font-size: 13px;
     }
+
     .sidebar button:hover {
       background: #334155;
     }
+
     .notes textarea {
       width: 100%;
       height: 80px;
@@ -78,12 +87,15 @@
       font-family: monospace;
       font-size: 13px;
     }
+
     .check-section {
       margin-top: 16px;
       padding-top: 16px;
       border-top: 1px solid var(--border);
     }
-    .check-section input, .check-section select {
+
+    .check-section input,
+    .check-section select {
       width: 100%;
       padding: 6px;
       margin: 4px 0;
@@ -93,6 +105,7 @@
       border-radius: 3px;
       font-family: monospace;
     }
+
     .check-section button {
       background: var(--success);
       color: #065f46;
@@ -103,37 +116,81 @@
       border-radius: 4px;
       cursor: pointer;
     }
+
     .content {
       flex: 1;
       padding: 16px;
       overflow: auto;
       background: #0c111d;
     }
+
     pre {
       margin: 0;
       white-space: pre-wrap;
       line-height: 1.5;
     }
+
     #feedback {
       margin-top: 12px;
       padding: 10px;
       border-radius: 6px;
       display: none;
     }
-    .success { background: #065f46; color: #bbf7d0; }
-    .warning { background: #7c2d12; color: #fed7aa; }
+
+    .success {
+      background: #065f46;
+      color: #bbf7d0;
+    }
+
+    .warning {
+      background: #7c2d12;
+      color: #fed7aa;
+    }
 
     /* Подсветка синтаксиса */
-    .email-header { color: #93c5fd; font-weight: bold; }
-    .email-key { color: #fbbf24; }
-    .email-value { color: #a78bfa; }
-    .log-timestamp { color: #64748b; }
-    .log-ip { color: var(--warning); font-weight: bold; }
-    .log-domain { color: var(--accent); font-weight: bold; }
-    .log-url { color: var(--success); }
-    .log-hash { color: var(--danger); }
-    .log-status-2xx { color: var(--success); }
-    .log-status-4xx, .log-status-5xx { color: var(--danger); }
+    .email-header {
+      color: #93c5fd;
+      font-weight: bold;
+    }
+
+    .email-key {
+      color: #fbbf24;
+    }
+
+    .email-value {
+      color: #a78bfa;
+    }
+
+    .log-timestamp {
+      color: #64748b;
+    }
+
+    .log-ip {
+      color: var(--warning);
+      font-weight: bold;
+    }
+
+    .log-domain {
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    .log-url {
+      color: var(--success);
+    }
+
+    .log-hash {
+      color: var(--danger);
+    }
+
+    .log-status-2xx {
+      color: var(--success);
+    }
+
+    .log-status-4xx,
+    .log-status-5xx {
+      color: var(--danger);
+    }
 
     /* Панель IOC */
     .ioc-panel {
@@ -141,6 +198,7 @@
       padding-top: 16px;
       border-top: 1px solid var(--border);
     }
+
     .ioc-item {
       display: inline-block;
       background: #1e293b;
@@ -151,15 +209,28 @@
       font-size: 12px;
       font-family: monospace;
     }
-    .ioc-ip { background: #7c2d12; }
-    .ioc-domain { background: #1e3a8a; }
-    .ioc-url { background: #065f46; }
-    .ioc-hash { background: #991b1b; }
+
+    .ioc-ip {
+      background: #7c2d12;
+    }
+
+    .ioc-domain {
+      background: #1e3a8a;
+    }
+
+    .ioc-url {
+      background: #065f46;
+    }
+
+    .ioc-hash {
+      background: #991b1b;
+    }
 
     /* Глобальный поиск */
     .global-search {
       margin-top: 12px;
     }
+
     .global-search input {
       width: 100%;
       padding: 6px;
@@ -169,8 +240,8 @@
       border-radius: 3px;
     }
   </style>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
+
 <body>
   <div class="header">
     <div class="logo" style="font-size:18px; font-weight:bold; color:#60a5fa; display:flex; align-items:center;">
@@ -178,8 +249,11 @@
       SOC TRAINING SIEM
     </div>
     <div>
-      <button onclick="toggleIocPanel()" style="background:#334155; color:white; border:none; padding:4px 8px; border-radius:4px; margin-right:8px;">IOC: <span id="ioc-count">0</span></button>
-      <button onclick="showPlaybooks()" style="background:#334155; color:white; border:none; padding:4px 8px; border-radius:4px;">📘 Плейбуки</button>
+      <button onclick="toggleIocPanel()"
+        style="background:#334155; color:white; border:none; padding:4px 8px; border-radius:4px; margin-right:8px;">IOC:
+        <span id="ioc-count">0</span></button>
+      <button onclick="showPlaybooks()"
+        style="background:#334155; color:white; border:none; padding:4px 8px; border-radius:4px;">📘 Плейбуки</button>
       <span id="mitre-badge" style="color:#fbbf24; font-size:12px; margin-left:12px;"></span>
     </div>
   </div>
@@ -217,7 +291,8 @@
         </select>
         <button onclick="submitAnswers()">Проверить всё</button>
         <button onclick="showHint()">Подсказка</button>
-        <button onclick="openReportModal()" style="background:#8b5cf6; color:white; margin-top:8px;">📄 Создать отчёт</button>
+        <button onclick="openReportModal()" style="background:#8b5cf6; color:white; margin-top:8px;">📄 Создать
+          отчёт</button>
         <div id="feedback"></div>
       </div>
 
@@ -235,9 +310,6 @@
   </div>
 
   <script>
-    function showPlaybooks() {
-      window.location.href = 'playbooks.html';
-    }
     const urlParams = new URLSearchParams(window.location.search);
     const incidentId = urlParams.get('incident');
     let validationRules = null;
@@ -251,22 +323,22 @@
         fetch(`incidents/${incidentId}/metadata.json`).then(r => r.json()),
         fetch(`incidents/${incidentId}/validation_rules.json`).then(r => r.json())
       ])
-      .then(([metadata, validation]) => {
-        validationRules = validation;
-        if (validationRules.mitre && validationRules.mitre.techniques) {
-          const techLinks = validationRules.mitre.techniques
-            .map(t => `<a href="https://attack.mitre.org/techniques/${t}" target="_blank" style="color:#fbbf24;">${t}</a>`)
-            .join(', ');
-          document.getElementById('mitre-badge').innerHTML = `MITRE: ${techLinks}`;
-        }
-        document.getElementById('incident-title').textContent = metadata.title || incidentId;
-        loadArtifacts(incidentId, metadata.artifacts || []);
-        loadNotes(incidentId);
-      })
-      .catch(err => {
-        document.getElementById('incident-title').textContent = 'Ошибка загрузки';
-        console.error(err);
-      });
+        .then(([metadata, validation]) => {
+          validationRules = validation;
+          if (validationRules.mitre && validationRules.mitre.techniques) {
+            const techLinks = validationRules.mitre.techniques
+              .map(t => `<a href="https://attack.mitre.org/techniques/${t}" target="_blank" style="color:#fbbf24;">${t}</a>`)
+              .join(', ');
+            document.getElementById('mitre-badge').innerHTML = `MITRE: ${techLinks}`;
+          }
+          document.getElementById('incident-title').textContent = metadata.title || incidentId;
+          loadArtifacts(incidentId, metadata.artifacts || []);
+          loadNotes(incidentId);
+        })
+        .catch(err => {
+          document.getElementById('incident-title').textContent = 'Ошибка загрузки';
+          console.error(err);
+        });
     }
 
     function loadArtifacts(incidentId, artifacts) {
@@ -520,7 +592,7 @@
       if (!validationRules || !incidentId) return;
 
       document.getElementById('report-title').textContent = document.getElementById('incident-title').textContent;
-  
+
       // Автозаполнение
       const iocs = [
         ...validationRules.ioc.domains || [],
@@ -529,8 +601,8 @@
         ...validationRules.ioc.hashes || []
       ].join(', ');
 
-      const mitreLine = validationRules.mitre?.techniques 
-        ? `MITRE ATT&CK: ${validationRules.mitre.techniques.join(', ')}` 
+      const mitreLine = validationRules.mitre?.techniques
+        ? `MITRE ATT&CK: ${validationRules.mitre.techniques.join(', ')}`
         : '';
 
       const classification = document.getElementById('classification-select').value || 'не указано';
@@ -569,27 +641,31 @@
       const splitAuto = doc.splitTextToSize(autoText, 180);
       doc.text(splitAuto, 14, 120);
 
-      doc.save(`SOC_Report_${incidentId}_${new Date().toISOString().slice(0,10)}.pdf`);
+      doc.save(`SOC_Report_${incidentId}_${new Date().toISOString().slice(0, 10)}.pdf`);
     }
 
   </script>
-  <div id="report-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000;">
-    <div style="background:#121826; color:white; margin:40px auto; padding:20px; width:90%; max-width:800px; border-radius:8px; font-family:monospace;">
+  <div id="report-modal"
+    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000;">
+    <div
+      style="background:#121826; color:white; margin:40px auto; padding:20px; width:90%; max-width:800px; border-radius:8px; font-family:monospace;">
       <h3>📝 Отчёт по инциденту: <span id="report-title"></span></h3>
-      <textarea id="executive-summary" placeholder="Краткое резюме для руководства (1-2 предложения)" style="width:100%; height:60px; background:#0f172a; color:white; border:1px solid #334155; padding:8px; margin:10px 0;"></textarea>
-      <textarea id="technical-details" placeholder="Технические детали: найденные IOC, временные метки, анализ" style="width:100%; height:120px; background:#0f172a; color:white; border:1px solid #334155; padding:8px; margin:10px 0;"></textarea>
-    
+      <textarea id="executive-summary" placeholder="Краткое резюме для руководства (1-2 предложения)"
+        style="width:100%; height:60px; background:#0f172a; color:white; border:1px solid #334155; padding:8px; margin:10px 0;"></textarea>
+      <textarea id="technical-details" placeholder="Технические детали: найденные IOC, временные метки, анализ"
+        style="width:100%; height:120px; background:#0f172a; color:white; border:1px solid #334155; padding:8px; margin:10px 0;"></textarea>
+
       <div><strong>Автоматически заполнено:</strong></div>
-      <div id="auto-report" style="background:#0f172a; padding:10px; border-radius:4px; margin:10px 0; font-size:13px;"></div>
+      <div id="auto-report" style="background:#0f172a; padding:10px; border-radius:4px; margin:10px 0; font-size:13px;">
+      </div>
 
-      <button onclick="exportReportToPDF()" style="background:#10b981; color:white; border:none; padding:8px 16px; margin-right:10px;">📥 Экспорт в PDF</button>
-      <button onclick="closeReportModal()" style="background:#64748b; color:white; border:none; padding:8px 16px;">Закрыть</button>
+      <button onclick="exportReportToPDF()"
+        style="background:#10b981; color:white; border:none; padding:8px 16px; margin-right:10px;">📥 Экспорт в
+        PDF</button>
+      <button onclick="closeReportModal()"
+        style="background:#64748b; color:white; border:none; padding:8px 16px;">Закрыть</button>
     </div>
-  </div>  
+  </div>
 </body>
+
 </html>
-
-
-
-
-
